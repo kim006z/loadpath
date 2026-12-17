@@ -10,6 +10,7 @@ Everything runs in the page. There is no server, no account, no build step: open
 `index.html` and the solver, the UI and the tests are the same files.
 
 - Live: https://kim006z.github.io/loadpath/
+- Demo (2:14): https://youtu.be/CxYuPeQMxAk
 - Tests: `python3 tests/run_tests.py` — 37 tests, 197 assertions, 0 failures
 
 ## Why

@@ -1,7 +1,7 @@
 # LoadPath — Devpost submission copy
 
 Live app: https://kim006z.github.io/loadpath/ · Source: https://github.com/kim006z/loadpath
-Video: (link added after upload)
+Video (2:14): https://youtu.be/CxYuPeQMxAk
 
 ## Title
 
