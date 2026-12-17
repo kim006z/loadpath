@@ -692,6 +692,7 @@
 
   document.getElementById('btn-verify').addEventListener('click', openVerify);
   document.getElementById('btn-run-verify').addEventListener('click', openVerify);
+  document.getElementById('btn-optimise').addEventListener('click', runOptimise);
 
   // ------------------------------------------------------------------ optimiser
 
