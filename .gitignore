@@ -3,3 +3,4 @@ __pycache__/
 .DS_Store
 tools/frames/
 docs/demo.mp4
+.review/
