@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LoadPath — see where the load goes</title>
+<meta name="description" content="LoadPath is a browser truss studio: draw a structure, solve it with the direct stiffness method, and find out what you can remove without losing safety.">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M4 26 L16 4 L28 26 Z" fill="none" stroke="currentColor" stroke-width="2.2"/>
+      <path d="M16 4 L16 26 M4 26 L28 26 M10 15 L22 15" stroke="currentColor" stroke-width="1.4" opacity=".55"/>
+    </svg>
+    <div class="brand-text">
+      <strong>LoadPath</strong>
+      <span>truss studio</span>
+    </div>
+  </div>
+
+  <nav class="presets" id="presets" aria-label="Worked examples"></nav>
+
+  <div class="topbar-actions">
+    <button class="btn btn-primary" id="btn-optimise" title="Strip the least-used members while the structure stays safe">Growth optimiser</button>
+    <button class="btn" id="btn-verify" title="Run the closed-form checks">Verify</button>
+    <button class="btn" id="btn-png" title="Download this view as a PNG">PNG</button>
+    <button class="btn" id="btn-clear" title="Start from an empty sheet">Clear</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="stage-wrap">
+    <div class="toolbar" role="toolbar" aria-label="Edit tools">
+      <button class="tool is-active" data-tool="move" title="Move nodes (1)">
+        <svg viewBox="0 0 20 20"><path d="M10 3v14M3 10h14" stroke="currentColor" stroke-width="1.8" fill="none"/><circle cx="10" cy="10" r="2.4" fill="currentColor"/></svg>
+        <span>Move</span><kbd>1</kbd>
+      </button>
+      <button class="tool" data-tool="member" title="Draw a member (2)">
+        <svg viewBox="0 0 20 20"><line x1="4" y1="16" x2="16" y2="4" stroke="currentColor" stroke-width="1.8"/><circle cx="4" cy="16" r="2" fill="currentColor"/><circle cx="16" cy="4" r="2" fill="currentColor"/></svg>
+        <span>Member</span><kbd>2</kbd>
+      </button>
+      <button class="tool" data-tool="load" title="Add a 25 kN load (3)">
+        <svg viewBox="0 0 20 20"><path d="M10 3v10M6 10l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none"/><line x1="4" y1="17" x2="16" y2="17" stroke="currentColor" stroke-width="1.8"/></svg>
+        <span>Load</span><kbd>3</kbd>
+      </button>
+      <button class="tool" data-tool="support" title="Change a support (4)">
+        <svg viewBox="0 0 20 20"><path d="M4 13h12L10 6z" fill="none" stroke="currentColor" stroke-width="1.6"/><line x1="3" y1="16" x2="17" y2="16" stroke="currentColor" stroke-width="1.8"/></svg>
+        <span>Support</span><kbd>4</kbd>
+      </button>
+      <button class="tool" data-tool="delete" title="Delete (5)">
+        <svg viewBox="0 0 20 20"><path d="M5 6h10M8 6V4h4v2M7 6l1 10h4l1-10" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>
+        <span>Delete</span><kbd>5</kbd>
+      </button>
+      <span class="toolbar-sep"></span>
+      <button class="tool is-active" data-mode="utilisation" title="Colour by utilisation">Utilisation</button>
+      <button class="tool" data-mode="force" title="Colour by tension and compression">Tension / compression</button>
+      <label class="toggle" title="Show the deflected shape">
+        <input type="checkbox" id="toggle-deflection">
+        <span>Deflection</span>
+      </label>
+    </div>
+
+    <canvas id="stage" aria-label="Truss drawing area" role="img"></canvas>
+
+    <div class="hint" id="hint"></div>
+
+    <div class="legend" id="legend">
+      <div class="legend-row"><span class="swatch util-0"></span>under 50%</div>
+      <div class="legend-row"><span class="swatch util-1"></span>50–80%</div>
+      <div class="legend-row"><span class="swatch util-2"></span>80–100%</div>
+      <div class="legend-row"><span class="swatch util-3"></span>over 100%</div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div class="card status" id="status-card">
+      <div class="status-head">
+        <span class="status-badge" id="status-badge">—</span>
+        <span class="status-title" id="status-title">Solving…</span>
+      </div>
+      <div class="meter"><div class="meter-fill" id="meter-fill"></div></div>
+      <div class="status-note" id="status-note"></div>
+    </div>
+
+    <div class="card metrics">
+      <div class="metric"><span class="metric-label">Peak utilisation</span><span class="metric-value" id="m-util">—</span></div>
+      <div class="metric"><span class="metric-label">Mass</span><span class="metric-value" id="m-mass">—</span></div>
+      <div class="metric"><span class="metric-label">Deflection</span><span class="metric-value" id="m-defl">—</span></div>
+      <div class="metric"><span class="metric-label">Members</span><span class="metric-value" id="m-count">—</span></div>
+    </div>
+
+    <div class="card controls">
+      <label class="field">
+        <span>Material</span>
+        <select id="sel-material"></select>
+      </label>
+      <label class="field">
+        <span>Deflection limit</span>
+        <select id="sel-limit">
+          <option value="200">span / 200</option>
+          <option value="250">span / 250</option>
+          <option value="300" selected>span / 300</option>
+          <option value="400">span / 400</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>New member Ø <b id="dia-value">45 mm</b></span>
+        <input id="rng-diameter" type="range" min="20" max="140" step="5" value="45">
+      </label>
+      <label class="field" id="deflection-field">
+        <span>Deflection ×<b id="exag-value">60</b></span>
+        <input id="rng-exaggeration" type="range" min="1" max="400" step="1" value="60">
+      </label>
+    </div>
+
+    <div class="card members">
+      <div class="card-head"><h2>Members</h2><span class="muted" id="members-note">by utilisation</span></div>
+      <div class="member-head">
+        <span>id</span><span>axial</span><span>Ø</span><span>use</span>
+      </div>
+      <div class="member-list" id="member-list"></div>
+    </div>
+
+    <div class="card verify">
+      <div class="card-head">
+        <h2>Verification</h2>
+        <button class="btn btn-small" id="btn-run-verify">Run</button>
+      </div>
+      <p class="muted">The solver is measured against closed-form cases every time this runs.</p>
+      <div class="verify-list" id="verify-list"></div>
+    </div>
+  </aside>
+</main>
+
+<footer class="footer">
+  <span>Direct stiffness method in the browser · every result is recomputed from the model, no server round-trip</span>
+  <span class="footer-links">
+    <a href="https://github.com/kim006z/loadpath" target="_blank" rel="noopener">Source</a>
+    <a href="#how" id="link-how">How it works</a>
+  </span>
+</footer>
+
+<div class="dialog" id="dialog" hidden>
+  <div class="dialog-card">
+    <button class="dialog-close" id="dialog-close" aria-label="Close">×</button>
+    <div id="dialog-body"></div>
+  </div>
+</div>
+
+<script src="src/engine.js"></script>
+<script src="data/presets.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>
