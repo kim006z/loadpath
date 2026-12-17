@@ -657,6 +657,7 @@
   function verify(preset) {
     const sample = preset || (global.LoadPathPresets && global.LoadPathPresets.get('warren')) || null;
     if (!sample) return [];
+    const ground = (global.LoadPathPresets && global.LoadPathPresets.get('ground')) || sample;
     const rows = [
       benchAxialBar(),
       benchTwoBarTruss(),
@@ -664,7 +665,7 @@
       benchEnergy(sample),
       benchSymmetry(sample),
       benchMechanism(),
-      benchOptimiser(sample)
+      benchOptimiser(ground)
     ];
     return rows;
   }
