@@ -430,7 +430,7 @@
       el.util.textContent = '—';
       el.mass.textContent = '—';
       el.defl.textContent = '—';
-      renderMemberList([]);
+      renderMemberList([], 'No member results while the structure has no load path.');
       return;
     }
     var pass = r.passes;
@@ -462,7 +462,7 @@
     renderMemberList(r.members);
   }
 
-  function renderMemberList(members) {
+  function renderMemberList(members, emptyMessage) {
     var sorted = members.slice().sort(function (a, b) { return b.utilisation - a.utilisation; }).slice(0, 8);
     el.memberList.innerHTML = sorted.map(function (m) {
       var pct = Math.round(m.utilisation * 100);
@@ -474,7 +474,7 @@
         '<span>' + Math.round(m.diameter * 1000) + '</span>' +
         '<span class="bar"><span style="display:block;height:100%;width:' + Math.min(100, pct) + '%;background:' + colour + '"></span></span>' +
         '</div>';
-    }).join('') || '<p class="muted">No members yet. Pick the Member tool and click two nodes.</p>';
+    }).join('') || '<p class="muted">' + (emptyMessage || 'No members yet. Pick the Member tool and click two nodes.') + '</p>';
   }
 
   // ------------------------------------------------------------------ presets
